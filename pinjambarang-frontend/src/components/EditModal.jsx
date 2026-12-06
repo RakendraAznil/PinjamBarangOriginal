@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validateItemInput } from "../utils/itemHelpers";
 
 export default function EditModal({ item, onClose, onSave }) {
   const [nama, setNama] = useState(item.nama);
@@ -6,19 +7,30 @@ export default function EditModal({ item, onClose, onSave }) {
   const [pemilik, setPemilik] = useState(item.pemilik);
   const [deskripsi, setDeskripsi] = useState(item.deskripsi);
   const [status, setStatus] = useState(item.status);
+  const [validationErrors, setValidationErrors] = useState([]);
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const payload = {
+      nama: nama.trim(),
+      kategori,
+      pemilik: pemilik.trim(),
+      deskripsi: deskripsi.trim(),
+      status,
+    };
+
+    const validation = validateItemInput(payload);
+    if (!validation.isValid) {
+      setValidationErrors(validation.errors);
+      return;
+    }
+
+    setValidationErrors([]);
     setSaving(true);
     try {
-      const ok = await onSave(item.id, {
-        nama: nama.trim(),
-        kategori,
-        pemilik: pemilik.trim(),
-        deskripsi: deskripsi.trim(),
-        status,
-      });
+      const ok = await onSave(item.id, payload);
       if (ok) {
         onClose();
       }
@@ -42,12 +54,19 @@ export default function EditModal({ item, onClose, onSave }) {
             <button
               type="button"
               className="btn-close"
+              aria-label="Tutup"
               onClick={onClose}
             ></button>
           </div>
 
           <form onSubmit={handleSubmit}>
             <div className="modal-body">
+              {validationErrors.length > 0 && (
+                <div className="alert alert-warning py-2 small" role="alert">
+                  {validationErrors.join(" ")}
+                </div>
+              )}
+
               <div className="mb-3">
                 <label className="form-label">Nama Barang</label>
                 <input

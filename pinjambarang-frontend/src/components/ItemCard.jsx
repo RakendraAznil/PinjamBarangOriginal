@@ -1,4 +1,7 @@
-export default function ItemCard({ item, onEdit, onDelete, onToggleStatus }) {
+import { memo } from "react";
+import { formatTanggalIndonesia } from "../utils/itemHelpers";
+
+function ItemCard({ item, onEdit, onDelete, onToggleStatus }) {
   return (
     <div className="col">
       <div className="card h-100 shadow-sm position-relative">
@@ -10,18 +13,23 @@ export default function ItemCard({ item, onEdit, onDelete, onToggleStatus }) {
         <img
           src={item.gambar}
           className="card-img-top"
+          width="400"
+          height="200"
+          loading="lazy"
+          decoding="async"
           style={{ height: "200px", objectFit: "cover" }}
           alt={item.nama}
         />
         <div className="card-body d-flex flex-column">
-          <div className="d-flex justify-content-between align-items-start mb-1">
+          <div className="d-flex justify-content-between align-items-start mb-1 gap-2">
             <h5 className="card-title mb-0">{item.nama}</h5>
             <span className="badge bg-light text-primary border">
               {item.kategori}
             </span>
           </div>
           <p className="text-muted small mb-1">
-            <strong>Pemilik:</strong> {item.pemilik}
+            <strong>Pemilik:</strong> {item.pemilik} &bull;{" "}
+            <span>{formatTanggalIndonesia(item.createdAt)}</span>
           </p>
           <p className="card-text text-muted small mb-3">{item.deskripsi}</p>
 
@@ -53,3 +61,5 @@ export default function ItemCard({ item, onEdit, onDelete, onToggleStatus }) {
     </div>
   );
 }
+
+export default memo(ItemCard);

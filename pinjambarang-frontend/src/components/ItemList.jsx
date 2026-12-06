@@ -1,11 +1,7 @@
+import { memo } from "react";
 import ItemCard from "./ItemCard";
 
-export default function ItemList({
-  items,
-  onEdit,
-  onDelete,
-  onToggleStatus,
-}) {
+function ItemList({ items, onEdit, onDelete, onToggleStatus }) {
   if (items.length === 0) {
     return (
       <div className="text-center py-5 card shadow-sm">
@@ -30,3 +26,5 @@ export default function ItemList({
     </div>
   );
 }
+
+export default memo(ItemList);

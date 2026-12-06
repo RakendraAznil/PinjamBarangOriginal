@@ -1,4 +1,6 @@
-export default function Navbar({ user, onLogout }) {
+import { memo } from "react";
+
+function Navbar({ user, onLogout }) {
   return (
     <nav className="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm w-100">
       <div className="container d-flex justify-content-between align-items-center">
@@ -24,3 +26,5 @@ export default function Navbar({ user, onLogout }) {
     </nav>
   );
 }
+
+export default memo(Navbar);

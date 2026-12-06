@@ -1,8 +1,10 @@
-export default function SearchForm({
+import { memo } from "react";
+
+function SearchForm({
   keyword,
-  setKeyword,
+  onKeywordChange,
   selectedKategori,
-  setSelectedKategori,
+  onKategoriChange,
 }) {
   return (
     <div className="card shadow-sm p-4 mb-4">
@@ -12,16 +14,18 @@ export default function SearchForm({
           <input
             type="text"
             className="form-control"
-            placeholder="Cari berdasarkan nama barang..."
+            aria-label="Cari berdasarkan nama barang atau pemilik"
+            placeholder="Cari berdasarkan nama barang atau pemilik..."
             value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            onChange={(e) => onKeywordChange(e.target.value)}
           />
         </div>
         <div className="col-md-6">
           <select
             className="form-select"
+            aria-label="Filter kategori barang"
             value={selectedKategori}
-            onChange={(e) => setSelectedKategori(e.target.value)}
+            onChange={(e) => onKategoriChange(e.target.value)}
           >
             <option value="">Semua Kategori</option>
             <option value="Elektronik">Elektronik & Media</option>
@@ -32,3 +36,5 @@ export default function SearchForm({
     </div>
   );
 }
+
+export default memo(SearchForm);

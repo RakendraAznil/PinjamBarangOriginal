@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Navbar from "./components/Navbar";
 import AuthForm from "./components/AuthForm";
 import SearchForm from "./components/SearchForm";
@@ -7,12 +7,16 @@ import AddForm from "./components/AddForm";
 import EditModal from "./components/EditModal";
 import ErrorMessage from "./components/Error";
 import LoadingSpinner from "./components/Loading";
+import { useDebounce } from "./hooks/useDebounce";
+import { filterItems } from "./utils/itemHelpers";
 
 const API_BASE_URL = "http://localhost:3000";
+const ITEMS_PER_PAGE = 6;
 
+// Gambar fallback terkompresi dengan dimensi sesuai kartu (w=400, q=75, format otomatis WebP/AVIF)
 const FALLBACK_IMAGES = [
-  "https://tokocentralpc.com/wp-content/uploads/2024/10/Untitled-222.jpg",
-  "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=500&q=80",
+  "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=400&q=75",
+  "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=400&q=75",
 ];
 
 function withFallbackImage(item, index = 0) {
@@ -37,7 +41,11 @@ function App() {
 
   const [keyword, setKeyword] = useState("");
   const [selectedKategori, setSelectedKategori] = useState("");
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
   const [editingItem, setEditingItem] = useState(null);
+
+  // Optimisasi 1: Debouncing input pencarian selama 300ms agar tidak memfilter ulang di setiap ketikan
+  const debouncedKeyword = useDebounce(keyword, 300);
 
   const handleLogout = useCallback(() => {
     localStorage.removeItem("accessToken");
@@ -48,14 +56,24 @@ function App() {
     setError(null);
   }, []);
 
-  const handleLoginSuccess = (accessToken, loggedInUser) => {
+  const handleLoginSuccess = useCallback((accessToken, loggedInUser) => {
     localStorage.setItem("accessToken", accessToken);
     localStorage.setItem("authUser", JSON.stringify(loggedInUser));
     setToken(accessToken);
     setUser(loggedInUser);
-  };
+  }, []);
 
-  // 1. READ (GET /items) dengan melampirkan Header Authorization: Bearer <token>
+  const handleKeywordChange = useCallback((nextKeyword) => {
+    setKeyword(nextKeyword);
+    setVisibleCount(ITEMS_PER_PAGE);
+  }, []);
+
+  const handleKategoriChange = useCallback((nextKategori) => {
+    setSelectedKategori(nextKategori);
+    setVisibleCount(ITEMS_PER_PAGE);
+  }, []);
+
+  // 1. READ (GET /items)
   const fetchItems = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -69,7 +87,9 @@ function App() {
 
       if (response.status === 401) {
         handleLogout();
-        alert("Sesi berakhir atau token tidak valid (401). Silakan login kembali.");
+        alert(
+          "Sesi berakhir atau token tidak valid (401). Silakan login kembali.",
+        );
         return;
       }
 
@@ -95,123 +115,146 @@ function App() {
     }
   }, [token, fetchItems]);
 
-  // 2. CREATE (POST /items) dengan Header Authorization: Bearer <token>
-  const handleAddItem = async (newItem) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/items`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(newItem),
-      });
+  // 2. CREATE (POST /items)
+  const handleAddItem = useCallback(
+    async (newItem) => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/items`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(newItem),
+        });
 
-      if (response.status === 401) {
-        handleLogout();
-        alert("Sesi tidak valid (401). Silakan login kembali.");
+        if (response.status === 401) {
+          handleLogout();
+          alert("Sesi tidak valid (401). Silakan login kembali.");
+          return false;
+        }
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          const errorMessage = Array.isArray(errorData.message)
+            ? errorData.message.join("\n")
+            : errorData.message;
+          throw new Error(
+            errorMessage || "Gagal menambahkan barang ke server.",
+          );
+        }
+
+        const createdItem = await response.json();
+        setItems((prev) => [withFallbackImage(createdItem, 0), ...prev]);
+        return true;
+      } catch (err) {
+        alert(`Validasi / Server Error:\n${err.message}`);
         return false;
       }
+    },
+    [token, handleLogout],
+  );
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        const errorMessage = Array.isArray(errorData.message)
-          ? errorData.message.join("\n")
-          : errorData.message;
-        throw new Error(errorMessage || "Gagal menambahkan barang ke server.");
-      }
+  // 3. UPDATE (PATCH /items/:id)
+  const handleUpdateItem = useCallback(
+    async (id, updatePayload) => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/items/${id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(updatePayload),
+        });
 
-      const createdItem = await response.json();
-      setItems((prev) => [withFallbackImage(createdItem, 0), ...prev]);
-      return true;
-    } catch (err) {
-      alert(`Validasi / Server Error:\n${err.message}`);
-      return false;
-    }
-  };
+        if (response.status === 401) {
+          handleLogout();
+          alert("Sesi tidak valid (401). Silakan login kembali.");
+          return false;
+        }
 
-  // 3. UPDATE (PATCH /items/:id) dengan Header Authorization: Bearer <token>
-  const handleUpdateItem = async (id, updatePayload) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/items/${id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(updatePayload),
-      });
+        if (!response.ok) {
+          const errorData = await response.json();
+          const errorMessage = Array.isArray(errorData.message)
+            ? errorData.message.join("\n")
+            : errorData.message;
+          throw new Error(errorMessage || "Gagal memperbarui barang.");
+        }
 
-      if (response.status === 401) {
-        handleLogout();
-        alert("Sesi tidak valid (401). Silakan login kembali.");
+        const updatedItem = await response.json();
+        setItems((prev) =>
+          prev.map((item, idx) =>
+            item.id === id ? withFallbackImage(updatedItem, idx) : item,
+          ),
+        );
+        return true;
+      } catch (err) {
+        alert(`Gagal memperbarui barang:\n${err.message}`);
         return false;
       }
+    },
+    [token, handleLogout],
+  );
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        const errorMessage = Array.isArray(errorData.message)
-          ? errorData.message.join("\n")
-          : errorData.message;
-        throw new Error(errorMessage || "Gagal memperbarui barang.");
-      }
+  const handleToggleStatus = useCallback(
+    async (item) => {
+      await handleUpdateItem(item.id, { status: !item.status });
+    },
+    [handleUpdateItem],
+  );
 
-      const updatedItem = await response.json();
-      setItems((prev) =>
-        prev.map((item, idx) =>
-          item.id === id ? withFallbackImage(updatedItem, idx) : item,
-        ),
+  // 4. DELETE (DELETE /items/:id)
+  const handleDeleteItem = useCallback(
+    async (item) => {
+      const confirmed = window.confirm(
+        `Yakin ingin menghapus barang "${item.nama}"?`,
       );
-      return true;
-    } catch (err) {
-      alert(`Gagal memperbarui barang:\n${err.message}`);
-      return false;
-    }
-  };
+      if (!confirmed) return;
 
-  const handleToggleStatus = async (item) => {
-    await handleUpdateItem(item.id, { status: !item.status });
-  };
+      try {
+        const response = await fetch(`${API_BASE_URL}/items/${item.id}`, {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
 
-  // 4. DELETE (DELETE /items/:id) dengan Header Authorization: Bearer <token>
-  const handleDeleteItem = async (item) => {
-    const confirmed = window.confirm(
-      `Yakin ingin menghapus barang "${item.nama}"?`,
-    );
-    if (!confirmed) return;
+        if (response.status === 401) {
+          handleLogout();
+          alert("Sesi tidak valid (401). Silakan login kembali.");
+          return;
+        }
 
-    try {
-      const response = await fetch(`${API_BASE_URL}/items/${item.id}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+        if (!response.ok) {
+          throw new Error("Gagal menghapus barang dari server.");
+        }
 
-      if (response.status === 401) {
-        handleLogout();
-        alert("Sesi tidak valid (401). Silakan login kembali.");
-        return;
+        setItems((prev) => prev.filter((i) => i.id !== item.id));
+      } catch (err) {
+        alert(err.message);
       }
+    },
+    [token, handleLogout],
+  );
 
-      if (!response.ok) {
-        throw new Error("Gagal menghapus barang dari server.");
-      }
+  const handleSelectEdit = useCallback((item) => {
+    setEditingItem(item);
+  }, []);
 
-      setItems((prev) => prev.filter((i) => i.id !== item.id));
-    } catch (err) {
-      alert(err.message);
-    }
-  };
+  // Optimisasi 2: useMemo untuk menghindari komputasi filter berulang saat state lain (misal modal edit) berubah
+  const filteredItems = useMemo(
+    () => filterItems(items, debouncedKeyword, selectedKategori),
+    [items, debouncedKeyword, selectedKategori],
+  );
 
-  const filteredItems = items.filter((item) => {
-    const matchKeyword = item.nama
-      .toLowerCase()
-      .includes(keyword.toLowerCase());
-    const matchKategori =
-      selectedKategori === "" || item.kategori === selectedKategori;
-    return matchKeyword && matchKategori;
-  });
+  // Optimisasi 3: Load More / Pagination bertahap agar tidak merender seluruh daftar panjang sekaligus
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, visibleCount),
+    [filteredItems, visibleCount],
+  );
+
+  const remainingCount = filteredItems.length - visibleItems.length;
 
   return (
     <div className="min-vh-100 d-flex flex-column bg-light">
@@ -234,9 +277,9 @@ function App() {
 
             <SearchForm
               keyword={keyword}
-              setKeyword={setKeyword}
+              onKeywordChange={handleKeywordChange}
               selectedKategori={selectedKategori}
-              setSelectedKategori={setSelectedKategori}
+              onKategoriChange={handleKategoriChange}
             />
 
             <AddForm
@@ -250,12 +293,28 @@ function App() {
             {error && <ErrorMessage message={error} onRetry={fetchItems} />}
 
             {!loading && !error && (
-              <ItemList
-                items={filteredItems}
-                onEdit={(item) => setEditingItem(item)}
-                onDelete={handleDeleteItem}
-                onToggleStatus={handleToggleStatus}
-              />
+              <>
+                <ItemList
+                  items={visibleItems}
+                  onEdit={handleSelectEdit}
+                  onDelete={handleDeleteItem}
+                  onToggleStatus={handleToggleStatus}
+                />
+
+                {remainingCount > 0 && (
+                  <div className="text-center mt-4">
+                    <button
+                      type="button"
+                      className="btn btn-outline-primary px-4 fw-medium"
+                      onClick={() =>
+                        setVisibleCount((prev) => prev + ITEMS_PER_PAGE)
+                      }
+                    >
+                      Muat Lebih Banyak ({remainingCount} barang lainnya)
+                    </button>
+                  </div>
+                )}
+              </>
             )}
 
             {editingItem && (

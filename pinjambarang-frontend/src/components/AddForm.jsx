@@ -1,25 +1,34 @@
-import { useState } from "react";
+import { useState, memo } from "react";
+import { validateItemInput } from "../utils/itemHelpers";
 
-export default function AddForm({ onAddItem, defaultPemilik = "" }) {
+function AddForm({ onAddItem, defaultPemilik = "" }) {
   const [nama, setNama] = useState("");
   const [kategori, setKategori] = useState("Elektronik");
   const [pemilik, setPemilik] = useState(defaultPemilik);
   const [deskripsi, setDeskripsi] = useState("");
+  const [validationErrors, setValidationErrors] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!nama.trim() || !pemilik.trim()) return;
 
+    const payload = {
+      nama: nama.trim(),
+      kategori,
+      pemilik: pemilik.trim(),
+      deskripsi: deskripsi.trim(),
+    };
+
+    const validation = validateItemInput(payload);
+    if (!validation.isValid) {
+      setValidationErrors(validation.errors);
+      return;
+    }
+
+    setValidationErrors([]);
     setIsSubmitting(true);
     try {
-      const success = await onAddItem({
-        nama: nama.trim(),
-        kategori,
-        pemilik: pemilik.trim(),
-        deskripsi: deskripsi.trim() || "Tidak ada deskripsi tambahan.",
-      });
-
+      const success = await onAddItem(payload);
       if (success) {
         setNama("");
         setDeskripsi("");
@@ -32,6 +41,13 @@ export default function AddForm({ onAddItem, defaultPemilik = "" }) {
   return (
     <div className="card shadow-sm p-4 mb-4">
       <h3 className="h5 text-primary mb-3">Tawarkan Barang Baru</h3>
+
+      {validationErrors.length > 0 && (
+        <div className="alert alert-warning py-2 small mb-3" role="alert">
+          {validationErrors.join(" ")}
+        </div>
+      )}
+
       <form onSubmit={handleSubmit}>
         <div className="row g-3">
           <div className="col-md-4">
@@ -93,3 +109,5 @@ export default function AddForm({ onAddItem, defaultPemilik = "" }) {
     </div>
   );
 }
+
+export default memo(AddForm);
