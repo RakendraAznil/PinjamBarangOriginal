@@ -1,4 +1,4 @@
-export default function ItemCard({ item }) {
+export default function ItemCard({ item, onEdit, onDelete, onToggleStatus }) {
   return (
     <div className="col">
       <div className="card h-100 shadow-sm position-relative">
@@ -14,17 +14,40 @@ export default function ItemCard({ item }) {
           alt={item.nama}
         />
         <div className="card-body d-flex flex-column">
-          <h5 className="card-title">{item.nama}</h5>
+          <div className="d-flex justify-content-between align-items-start mb-1">
+            <h5 className="card-title mb-0">{item.nama}</h5>
+            <span className="badge bg-light text-primary border">
+              {item.kategori}
+            </span>
+          </div>
           <p className="text-muted small mb-1">
             <strong>Pemilik:</strong> {item.pemilik}
           </p>
-          <p className="card-text text-muted small">{item.deskripsi}</p>
-          <button
-            className="btn btn-outline-primary btn-sm mt-auto"
-            onClick={() => alert(`Detail: ${item.nama}`)}
-          >
-            Lihat Detail
-          </button>
+          <p className="card-text text-muted small mb-3">{item.deskripsi}</p>
+
+          <div className="mt-auto d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={`btn btn-sm flex-grow-1 ${item.status ? "btn-outline-warning" : "btn-outline-success"}`}
+              onClick={() => onToggleStatus(item)}
+            >
+              {item.status ? "Pinjamkan" : "Kembalikan"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-primary btn-sm"
+              onClick={() => onEdit(item)}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-danger btn-sm"
+              onClick={() => onDelete(item)}
+            >
+              Hapus
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,16 +1,20 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateItemDto } from './dto/create-item.dto';
+import { UpdateItemDto } from './dto/update-item.dto';
 
 @Injectable()
 export class ItemsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: any) {
+  create(data: CreateItemDto) {
     return this.prisma.item.create({ data });
   }
 
   findAll() {
-    return this.prisma.item.findMany();
+    return this.prisma.item.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async findOne(id: number) {
@@ -21,7 +25,7 @@ export class ItemsService {
     return item;
   }
 
-  async update(id: number, data: any) {
+  async update(id: number, data: UpdateItemDto) {
     await this.findOne(id);
     return this.prisma.item.update({
       where: { id },

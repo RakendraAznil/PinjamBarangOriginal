@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-export default function AddForm({ onAddItem }) {
+export default function AddForm({ onAddItem, defaultPemilik = "" }) {
   const [nama, setNama] = useState("");
   const [kategori, setKategori] = useState("Elektronik");
-  const [pemilik, setPemilik] = useState("");
+  const [pemilik, setPemilik] = useState(defaultPemilik);
   const [deskripsi, setDeskripsi] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -12,46 +12,18 @@ export default function AddForm({ onAddItem }) {
     if (!nama.trim() || !pemilik.trim()) return;
 
     setIsSubmitting(true);
-
-    const newItemPayload = {
-      title: nama,
-      body: deskripsi || "Tidak ada deskripsi tambahan.",
-      userId: 1,
-    };
-
     try {
-      const response = await fetch(
-        "https://jsonplaceholder.typicode.com/posts",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(newItemPayload),
-        },
-      );
+      const success = await onAddItem({
+        nama: nama.trim(),
+        kategori,
+        pemilik: pemilik.trim(),
+        deskripsi: deskripsi.trim() || "Tidak ada deskripsi tambahan.",
+      });
 
-      const data = await response.json();
-
-      const itemToSave = {
-        id: data.id + Date.now(),
-        nama: nama,
-        kategori: kategori,
-        pemilik: pemilik,
-        deskripsi: deskripsi || "Tidak ada deskripsi tambahan.",
-        gambar:
-          "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=500&q=80",
-        status: true,
-      };
-
-      onAddItem(itemToSave);
-
-      setNama("");
-      setPemilik("");
-      setDeskripsi("");
-      alert("Barang berhasil ditambahkan via POST API!");
-    } catch (err) {
-      alert(`Gagal menawarkan barang ke API server: ${err.message}`);
+      if (success) {
+        setNama("");
+        setDeskripsi("");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -70,6 +42,7 @@ export default function AddForm({ onAddItem }) {
               value={nama}
               onChange={(e) => setNama(e.target.value)}
               required
+              minLength={3}
               placeholder="Contoh: Proyektor Epson"
             />
           </div>
@@ -102,6 +75,7 @@ export default function AddForm({ onAddItem }) {
               rows="2"
               value={deskripsi}
               onChange={(e) => setDeskripsi(e.target.value)}
+              required
               placeholder="Kondisi atau spesifikasi barang..."
             ></textarea>
           </div>
@@ -111,7 +85,7 @@ export default function AddForm({ onAddItem }) {
               className="btn btn-success"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Mengirim..." : "Tambah ke Katalog"}
+              {isSubmitting ? "Menyimpan..." : "+ Tambah ke Katalog"}
             </button>
           </div>
         </div>
