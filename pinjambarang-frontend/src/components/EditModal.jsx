@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { validateItemInput } from "../utils/itemHelpers";
+import { KATEGORI_OPTIONS, validateItemInput } from "../utils/itemHelpers";
 
 export default function EditModal({ item, onClose, onSave }) {
   const [nama, setNama] = useState(item.nama);
@@ -87,8 +87,11 @@ export default function EditModal({ item, onClose, onSave }) {
                     value={kategori}
                     onChange={(e) => setKategori(e.target.value)}
                   >
-                    <option value="Elektronik">Elektronik & Media</option>
-                    <option value="Praktikum">Alat Praktikum</option>
+                    {KATEGORI_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

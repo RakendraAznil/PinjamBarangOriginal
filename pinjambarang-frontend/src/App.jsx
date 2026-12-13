@@ -155,6 +155,55 @@ function App() {
     [token, handleLogout],
   );
 
+  // 2b. AI DRAFT GENERATOR (POST /ai/generate-item) — Human-in-the-Loop (TIDAK menyimpan ke database)
+  const handleGenerateAiDraft = useCallback(
+    async (rawText) => {
+      let response;
+      try {
+        response = await fetch(`${API_BASE_URL}/ai/generate-item`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ rawText }),
+        });
+      } catch {
+        throw new Error(
+          "Gagal menghubungi layanan AI di server backend. Pastikan backend berjalan atau isi form barang secara manual.",
+        );
+      }
+
+      if (response.status === 401) {
+        handleLogout();
+        throw new Error(
+          "Sesi berakhir atau token tidak valid (401 Unauthorized). Silakan login kembali.",
+        );
+      }
+
+      if (response.status === 429) {
+        throw new Error(
+          "Terlalu banyak permintaan ke AI (429 Too Many Requests). Maksimal 10 draf per menit—silakan tunggu sebentar atau isi form secara manual.",
+        );
+      }
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const errorMessage = Array.isArray(data.message)
+          ? data.message.join(" ")
+          : data.message;
+        throw new Error(
+          errorMessage ||
+            `Gagal membuat draf AI (HTTP ${response.status}). Silakan isi form barang secara manual.`,
+        );
+      }
+
+      return data;
+    },
+    [token, handleLogout],
+  );
+
   // 3. UPDATE (PATCH /items/:id)
   const handleUpdateItem = useCallback(
     async (id, updatePayload) => {
@@ -285,6 +334,7 @@ function App() {
             <AddForm
               key={user?.id || "default"}
               onAddItem={handleAddItem}
+              onGenerateDraft={handleGenerateAiDraft}
               defaultPemilik={user?.nama || ""}
             />
 

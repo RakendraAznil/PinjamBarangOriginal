@@ -7,6 +7,19 @@ import {
   IsBoolean,
 } from 'class-validator';
 
+export const VALID_ITEM_CATEGORIES = [
+  'Elektronik',
+  'Praktikum',
+  'Olahraga',
+  'Alat Musik',
+  'Buku & Belajar',
+  'Camping & Outdoor',
+  'Peralatan Rumah',
+  'Lainnya',
+] as const;
+
+export type ValidItemCategory = (typeof VALID_ITEM_CATEGORIES)[number];
+
 export class CreateItemDto {
   @IsString()
   @IsNotEmpty()
@@ -14,8 +27,8 @@ export class CreateItemDto {
   nama: string;
 
   @IsString()
-  @IsIn(['Elektronik', 'Praktikum'], {
-    message: 'Kategori harus Elektronik atau Praktikum.',
+  @IsIn([...VALID_ITEM_CATEGORIES], {
+    message: `Kategori harus salah satu dari: ${VALID_ITEM_CATEGORIES.join(', ')}.`,
   })
   kategori: string;
 

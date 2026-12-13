@@ -3,7 +3,27 @@
  * Dipisahkan dari komponen visual React agar mudah diuji secara terisolasi (Unit Testing).
  */
 
-const KATEGORI_VALID = ["Elektronik", "Praktikum"];
+export const KATEGORI_VALID = [
+  "Elektronik",
+  "Praktikum",
+  "Olahraga",
+  "Alat Musik",
+  "Buku & Belajar",
+  "Camping & Outdoor",
+  "Peralatan Rumah",
+  "Lainnya",
+];
+
+export const KATEGORI_OPTIONS = [
+  { value: "Elektronik", label: "Elektronik & Media" },
+  { value: "Praktikum", label: "Alat Praktikum" },
+  { value: "Olahraga", label: "Olahraga" },
+  { value: "Alat Musik", label: "Alat Musik" },
+  { value: "Buku & Belajar", label: "Buku & Belajar" },
+  { value: "Camping & Outdoor", label: "Camping & Outdoor" },
+  { value: "Peralatan Rumah", label: "Peralatan Rumah" },
+  { value: "Lainnya", label: "Lainnya" },
+];
 const BULAN_PENDEK = [
   "Jan",
   "Feb",
@@ -90,7 +110,9 @@ export function validateItemInput(payload) {
   }
 
   if (!KATEGORI_VALID.includes(kategori)) {
-    errors.push("Kategori harus Elektronik atau Praktikum.");
+    errors.push(
+      `Kategori harus salah satu dari: ${KATEGORI_VALID.join(", ")}.`,
+    );
   }
 
   if (pemilik.length === 0) {

@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { KATEGORI_OPTIONS } from "../utils/itemHelpers";
 
 function SearchForm({
   keyword,
@@ -28,8 +29,11 @@ function SearchForm({
             onChange={(e) => onKategoriChange(e.target.value)}
           >
             <option value="">Semua Kategori</option>
-            <option value="Elektronik">Elektronik & Media</option>
-            <option value="Praktikum">Alat Praktikum</option>
+            {KATEGORI_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
         </div>
       </div>

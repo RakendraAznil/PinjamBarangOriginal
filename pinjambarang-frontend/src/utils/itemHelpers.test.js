@@ -3,6 +3,7 @@ import {
   filterItems,
   validateItemInput,
   formatTanggalIndonesia,
+  KATEGORI_VALID,
 } from "./itemHelpers";
 
 describe("1. filterItems - Fungsi Filter & Pencarian Katalog", () => {
@@ -127,8 +128,25 @@ describe("2. validateItemInput - Fungsi Validasi Form Barang", () => {
     // Assert
     expect(result.isValid).toBe(false);
     expect(result.errors).toContain(
-      "Kategori harus Elektronik atau Praktikum.",
+      `Kategori harus salah satu dari: ${KATEGORI_VALID.join(", ")}.`,
     );
+  });
+
+  it("meloloskan kategori baru hasil perluasan katalog seperti Camping & Outdoor (happy path)", () => {
+    // Arrange
+    const outdoorPayload = {
+      nama: "Tenda Dome Eiger 4P",
+      kategori: "Camping & Outdoor",
+      pemilik: "Dimas",
+      deskripsi: "Tenda double layer anti hujan lengkap pasak.",
+    };
+
+    // Act
+    const result = validateItemInput(outdoorPayload);
+
+    // Assert
+    expect(result.isValid).toBe(true);
+    expect(result.errors).toEqual([]);
   });
 
   it("menangani payload null atau undefined tanpa melempar runtime error (invalid input)", () => {
