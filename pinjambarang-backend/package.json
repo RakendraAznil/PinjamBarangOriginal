@@ -21,6 +21,7 @@
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "prisma:generate": "prisma7 generate --config prisma.config.ts",
     "prisma:migrate": "prisma7 migrate dev --config prisma.config.ts",
+    "prisma:deploy": "prisma7 migrate deploy --config prisma.config.ts",
     "prisma:studio": "prisma7 studio --config prisma.config.ts",
     "postinstall": "prisma skills sync || exit 0"
   },

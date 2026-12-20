@@ -9,8 +9,9 @@ import ErrorMessage from "./components/Error";
 import LoadingSpinner from "./components/Loading";
 import { useDebounce } from "./hooks/useDebounce";
 import { filterItems } from "./utils/itemHelpers";
+import { API_URL } from "./lib/api";
 
-const API_BASE_URL = "http://localhost:3000";
+const API_BASE_URL = API_URL;
 const ITEMS_PER_PAGE = 6;
 
 // Gambar fallback terkompresi dengan dimensi sesuai kartu (w=400, q=75, format otomatis WebP/AVIF)

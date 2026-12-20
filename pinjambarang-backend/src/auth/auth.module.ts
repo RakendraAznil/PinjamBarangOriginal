@@ -4,6 +4,7 @@ import { PassportModule } from '@nestjs/passport';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
+import { JWT_SECRET } from './auth.constants';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -11,8 +12,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PrismaModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
-      secret:
-        process.env.JWT_SECRET || 'rahasia-jwt-pinjambarang-pekan11-2026',
+      secret: JWT_SECRET,
       signOptions: { expiresIn: '1d' },
     }),
   ],

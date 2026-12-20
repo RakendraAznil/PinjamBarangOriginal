@@ -10,9 +10,16 @@ async function bootstrap() {
   // Keamanan dasar: memasang HTTP Security Headers menggunakan Helmet
   app.use(helmet());
 
-  // Mengizinkan frontend React mengakses API beserta header Authorization Bearer JWT
+  // Asal CORS dibaca dari environment variable CORS_ORIGIN (boleh lebih dari satu dipisah koma)
+  const corsOrigin = process.env.CORS_ORIGIN?.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: true,
+    origin:
+      corsOrigin && corsOrigin.length > 0
+        ? corsOrigin
+        : 'http://localhost:5173',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
@@ -26,6 +33,7 @@ async function bootstrap() {
     }),
   );
 
+  // Render menyuntikkan nomor port lewat environment variable PORT
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
 }
