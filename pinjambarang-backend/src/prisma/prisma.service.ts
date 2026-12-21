@@ -11,6 +11,7 @@ export class PrismaService
   constructor() {
     const pool = new Pool({
       connectionString: process.env.DATABASE_URL,
+      max: 5,
     });
     const adapter = new PrismaPg(pool);
     super({ adapter });
