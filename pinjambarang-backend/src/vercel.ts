@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import 'dotenv/config';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { NestFactory } from '@nestjs/core';

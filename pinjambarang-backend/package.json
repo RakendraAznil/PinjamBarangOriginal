@@ -10,7 +10,8 @@
   },
   "scripts": {
     "build": "nest build",
-    "vercel-build": "npm run prisma:generate && npm run prisma:deploy && npm run build",
+    "build:vercel": "node scripts/build-vercel.cjs",
+    "vercel-build": "npm run prisma:generate && npm run prisma:deploy && npm run build:vercel",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
